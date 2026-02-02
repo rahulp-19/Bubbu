@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+    <title>Romantic Snake 💖</title>
+
+    <style>
+        body {
+            margin: 0;
+            background: linear-gradient(180deg, #ffd6e8, #ffeef5);
+            font-family: 'Segoe Script', cursive;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        h1 {
+            color: #ff4d6d;
+            margin: 6px 0;
+            font-size: 22px;
+        }
+
+        #scoreBox {
+            color: #6d6875;
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+
+        canvas {
+            background: #fff;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        #controls {
+            margin-top: 12px;
+            display: grid;
+            grid-template-columns: 60px 60px 60px;
+            grid-template-rows: 60px 60px;
+            gap: 10px;
+        }
+
+        .btn {
+            background: #ff4d6d;
+            color: white;
+            border-radius: 15px;
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 15px rgba(255, 77, 109, 0.4);
+            user-select: none;
+        }
+
+        .btn:active {
+            transform: scale(0.9);
+        }
+
+        /* GAME OVER POPUP */
+        #popup {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.4);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+
+        #popupBox {
+            background: #fff;
+            padding: 25px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+
+        #popupBox h2 {
+            color: #ff4d6d;
+            margin-bottom: 10px;
+        }
+
+        #popupBox button {
+            margin-top: 12px;
+            padding: 10px 24px;
+            border: none;
+            border-radius: 25px;
+            background: #ff4d6d;
+            color: white;
+            font-size: 16px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Romantic Snake 💖</h1>
+    <div id="scoreBox">
+        Score: <span id="score">0</span> |
+        High Score: <span id="high">0</span>
+    </div>
+
+    <canvas id="game" width="300" height="300"></canvas>
+
+    <div id="controls">
+        <div></div>
+        <div class="btn" ontouchstart="changeDir('up')" onpointerdown="changeDir('up')">⬆️</div>
+        <div></div>
+
+        <div class="btn" ontouchstart="changeDir('left')" onpointerdown="changeDir('left')">⬅️</div>
+        <div class="btn" ontouchstart="changeDir('down')" onpointerdown="changeDir('down')">⬇️</div>
+        <div class="btn" ontouchstart="changeDir('right')" onpointerdown="changeDir('right')">➡️</div>
+    </div>
+
+    <!-- POPUP -->
+    <div id="popup">
+        <div id="popupBox">
+            <h2>Game Over 💔</h2>
+            <p>Score: <span id="finalScore"></span></p>
+            <p>High Score: <span id="finalHigh"></span></p>
+            <button onclick="restartGame()">Restart 🔁</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("game");
+        const ctx = canvas.getContext("2d");
+
+        const box = 15;
+        let snake, food, score, dir, game;
+        let speed = 120;
+
+        let highScore = localStorage.getItem("snakeHigh") || 0;
+        document.getElementById("high").innerText = highScore;
+
+        function randomFood() {
+                return {
+                    x: Math.floor(Math.random() * (canvas.width / box)) * box,
+                    y: Math.floor(Math.random() * (canvas.height / box)) * box
+                };
+            }
+
+        function changeDir(d) {
+            if (d === "left" && dir !== "RIGHT") dir = "LEFT";
+            if (d === "right" && dir !== "LEFT") dir = "RIGHT";
+            if (d === "up" && dir !== "DOWN") dir = "UP";
+            if (d === "down" && dir !== "UP") dir = "DOWN";
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            snake.forEach((p, i) => {
+                ctx.fillStyle = i === 0 ? "#ff4d6d" : "#ff85a1";
+                ctx.fillRect(p.x, p.y, box, box);
+            });
+
+            ctx.font = "16px Arial";
+            ctx.fillText("💗", food.x + 2, food.y + 14);
+           
+
+            let head = { ...snake[0] };
+
+            if (dir === "LEFT") head.x -= box;
+            if (dir === "RIGHT") head.x += box;
+            if (dir === "UP") head.y -= box;
+            if (dir === "DOWN") head.y += box;
+
+            if (
+                head.x < 0 || head.y < 0 ||
+                head.x >= canvas.width || head.y >= canvas.height ||
+                snake.some(p => p.x === head.x && p.y === head.y)
+            ) {
+                gameOver();
+                return;
+            }
+
+            if (head.x === food.x && head.y === food.y) {
+                score++;
+                document.getElementById("score").innerText = score;
+
+                if (score > highScore) {
+                    highScore = score;
+                    localStorage.setItem("snakeHigh", highScore);
+                    document.getElementById("high").innerText = highScore;
+                }
+
+                food = randomFood();
+            } else {
+                snake.pop();
+            }
+
+            snake.unshift(head);
+        }
+
+        function gameOver() {
+            clearInterval(game);
+            document.getElementById("finalScore").innerText = score;
+            document.getElementById("finalHigh").innerText = highScore;
+            document.getElementById("popup").style.display = "flex";
+        }
+
+        function restartGame() {
+            document.getElementById("popup").style.display = "none";
+            snake = [{ x: 8 * box, y: 8 * box }];
+            dir = "RIGHT";
+            score = 0;
+            document.getElementById("score").innerText = score;
+            food = randomFood();
+            game = setInterval(draw, speed);
+        }
+
+        restartGame();
+    </script>
+
+</body>
+
+</html>
